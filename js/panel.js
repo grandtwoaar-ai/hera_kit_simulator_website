@@ -1,6 +1,6 @@
 /*
  * hera Digital Panel Simulator - drawing of the panel (SVG) and creation of its modules.
- * Layout follows the photo of the Digital Panel 520.010.535 in the manual.
+ * Layout follows the real Digital Panel 520.010.530 (photos of the kit) and the manual.
  */
 (function (root) {
   'use strict';
@@ -23,7 +23,7 @@
       this.jacks = new Map();   // 'compId:pin' -> {x, y, el, comp, pin}
       this.comps = {};          // id -> comp
       this.dyn = [];            // functions updating dynamic visuals
-      this.W = 2420; this.Hh = 1210;
+      this.W = 2500; this.Hh = 1210;
     }
 
     add(comp) { this.sim.addComp(comp); this.comps[comp.id] = comp; return comp; }
@@ -74,14 +74,14 @@
       this.dg = el('g', { class: 'dynamic' }, g);
 
       // screws
-      [[20, 20], [this.W - 20, 20], [20, this.Hh - 20], [this.W - 20, this.Hh - 20], [700, 20], [1500, 20], [700, this.Hh - 20], [1500, this.Hh - 20]]
+      [[20, 20], [this.W - 20, 20], [20, this.Hh - 20], [this.W - 20, this.Hh - 20], [700, 20], [1500, 20], [700, this.Hh - 20], [1500, this.Hh - 20], [2180, 20], [2180, this.Hh - 20]]
         .forEach(([x, y]) => this.screw(x, y));
 
       // title & logo
       this.logo(30, 48);
       this.text(1180, 40, 'Digital Panel', 'title');
       this.line(330, 33, 1090, 33, 'gline'); this.line(1270, 33, 2120, 33, 'gline');
-      this.text(2240, 40, '520.010.535', 'artno');
+      this.text(this.W - 170, 40, '520.010.530', 'artno');
 
       // rails: H (+5V) red at top, L (0V) blue at bottom
       const rh = this.add(Mods().constH('railH'));
@@ -113,11 +113,11 @@
       this.schmitt(this.add(Mods().schmitt('st2')), 730, 1100);
       // ---- column D: 4 JK flip-flops
       for (let i = 0; i < 4; i++) this.jk(this.add(Mods().jk('jk' + (i + 1))), 945, 110 + i * 190);
-      this.busDrv(this.add(Mods().busDrv('en')), 945, 880);
-      // ---- column E: 4 D flip-flops, MUX, open collector inverters
+      // below the JK flip-flops: open collector inverters with common pull-up resistor
+      this.ocInv(this.add(Mods().ocInv('oc')), 945, 880);
+      // ---- column E: 4 D flip-flops, MUX
       for (let i = 0; i < 4; i++) this.dff(this.add(Mods().dlatch('d' + (i + 1))), 1150, 110 + i * 84);
       this.mux(this.add(Mods().mux('mux')), 1150, 470);
-      this.ocInv(this.add(Mods().ocInv('oc')), 1150, 790);
       // ---- column F: adder 1, DX, ADC/DAC
       this.adder(this.add(Mods().adder('add1')), 1350, 110, 'Σ');
       this.dx(this.add(Mods().dx('dx')), 1350, 470);
@@ -129,15 +129,16 @@
       // ---- column H: counter, ALU
       this.counter(this.add(Mods().counter('ctr')), 1740, 110);
       this.alu(this.add(Mods().alu('alu')), 1740, 440);
-      // ---- column I: 4-bit comparator, shift register
-      this.comp4(this.add(Mods().comp4('comp4')), 1960, 110);
-      this.shift(this.add(Mods().shift('srg')), 1960, 440);
+      // ---- column I: EN2 bus driver, 4-bit comparator, shift register
+      this.busDrv(this.add(Mods().busDrv('en')), 1960, 132);
+      this.comp4(this.add(Mods().comp4('comp4')), 1960, 316);
+      this.shift(this.add(Mods().shift('srg')), 1960, 646);
       // ---- right column: display, LEDs, adapter field, Sub-D
-      this.display(this.add(Mods().display('disp')), 2190, 90);
-      this.leds(this.add(Mods().leds('leds')), 2250, 400);
+      this.display(this.add(Mods().display('disp')), 2240, 90);
+      this.leds(this.add(Mods().leds('leds')), 2276, 420);
       this.adapter(this.add(Mods().junction('adapt1', ['a', 'b'])), this.add(Mods().junction('adapt2', ['a', 'b'])),
-        this.add(Mods().junction('adapt3', ['a', 'b'])), this.add(Mods().junction('adapt4', ['a', 'b'])), 2280, 780);
-      this.subD(2020, 900);
+        this.add(Mods().junction('adapt3', ['a', 'b'])), this.add(Mods().junction('adapt4', ['a', 'b'])), 2380, 470);
+      this.subD(2140, 880);
     }
 
     screw(x, y) {
@@ -436,17 +437,20 @@
     }
 
     busDrv(c, x, y) {
+      // "EN2" control block on top, four tri-state drivers below (as printed on the panel)
       const bx = x + 34, w = 72;
-      this.box(bx, y - 24, w, RS * 4 + 38);
-      this.text(bx + w / 2, y - 8, 'EN', 'plbl b');
-      this.inPin(c, 'EN', x, bx, y + 2, 'EN');
+      el('path', { d: `M${bx + 8} ${y - 20} V${y - 52} H${bx + w - 8} V${y - 20} Z`, class: 'mbox' }, this.mg);
+      this.text(bx + w / 2, y - 31, 'EN2', 'plbl b');
+      this.inPin(c, 'EN', x, bx + 8, y - 36);
+      this.box(bx, y - 20, w, RS * 4 + 14);
       for (let i = 0; i < 4; i++) {
-        this.inPin(c, 'A' + i, x, bx, y + 2 + RS * (i + 1));
-        this.outPin(c, 'Y' + i, bx + w, bx + w + 40, y + 2 + RS * (i + 1));
-        if (i > 0) this.line(bx, y + 2 + RS * (i + 0.5), bx + w, y + 2 + RS * (i + 0.5), 'divline');
+        const yy = y + 2 + RS * i;
+        this.inPin(c, 'A' + i, x, bx, yy);
+        this.outPin(c, 'Y' + i, bx + w, bx + w + 40, yy);
+        if (i > 0) this.line(bx, yy - RS / 2, bx + w, yy - RS / 2, 'divline');
       }
-      el('path', { d: `M${bx + 26} ${y + 2 + RS - 7} L${bx + 40} ${y + 2 + RS} L${bx + 26} ${y + 2 + RS + 7} Z`, class: 'sym' }, this.mg);
-      this.text(bx + 56, y + 6 + RS, '▽', 'plbl');
+      el('path', { d: `M${bx + 18} ${y - 5} L${bx + 32} ${y + 2} L${bx + 18} ${y + 9} Z`, class: 'sym' }, this.mg);
+      this.text(bx + w - 8, y + 4, '2▽', 'plbl', null, 'end');
     }
 
     /* ---------- arithmetic / complex modules ---------- */
@@ -495,7 +499,7 @@
       this.box(bx, y + RS * 5 + 8, w, RS * 4 + 20);
       this.text(bx + w / 2, y - 10, title, 'plbl b');
       for (let i = 0; i < 3; i++) this.inPin(c, 'A' + i, x, bx, y + 6 + RS * i, i === 0 ? '0' : i === 2 ? '2' : '');
-      this.text(bx + 18, y + 10 + RS, '}G 0/3', 'plbl', null, 'start');
+      this.text(bx + 18, y + 10 + RS, '}A 0/7', 'plbl', null, 'start');
       this.inPin(c, 'WE', x, bx, y + 6 + RS * 3, 'WE', { neg: true });
       this.inPin(c, 'OE', x, bx, y + 6 + RS * 4, 'OE', { neg: true });
       this.inPin(c, 'CS', x, bx, y + 6 + RS * 5, 'CS', { neg: true });
@@ -597,7 +601,7 @@
       // 5V supply jacks above
       this.jack(c, 'V5a', x + 120, y); this.jack(c, 'V5b', x + 150, y);
       this.line(x + 128, y, x + 142, y, 'pline red');
-      this.text(x + 135, y - 14, '+5V', 'plbl red');
+      this.text(x + 135, y - 14, '+5V/0,5A', 'plbl red');
       this.box(x + 10, y + 20, 160, 258, null, 'mbox');
       el('rect', { x: x + 24, y: y + 34, width: 132, height: 94, rx: 6, class: 'seg-win' }, this.mg);
       const segs = [];
@@ -654,12 +658,12 @@
 
     adapter(a1, a2, a3, a4, x, y) {
       [a1, a2, a3, a4].forEach((c, i) => {
-        const yy = y + i * 28;
+        const yy = y + i * 64;
         this.jack(c, 'a', x, yy);
         this.line(x + 8, yy, x + 30, yy);
         this.jack(c, 'b', x + 40, yy, { big: true });
       });
-      this.text(x + 20, y - 20, 'adapter 2/4 mm', 'tiny');
+      this.text(x + 20, y - 24, 'adapter 2/4 mm', 'tiny');
     }
 
     subD(x, y) {

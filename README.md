@@ -1,6 +1,6 @@
 # hera Digital Panel Simulator
 
-A browser simulator of the **hera Digital Panel** (Art.-No. 520.010.530 / 520.010.535) used with the manual
+A browser simulator of the **hera Digital Panel** (Art.-No. 520.010.530 / 520.010.530) used with the manual
 **“Digital Technology – Fundamental Tests”** (Art.-No. 520.018.001). Practise every test of the manual
 at home: plug wires between the 2 mm jacks exactly as on the real kit.
 
