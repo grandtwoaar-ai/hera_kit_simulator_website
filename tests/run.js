@@ -487,6 +487,29 @@ function icBench(part) {
   eq(['QA', 'QB', 'QC', 'QD'].map(t.r), [1, 0, 0, 0], '74194 shift right');
 }
 {
+  // 7495: MODE=L serial right shift on falling CLK1 (SISO/SIPO), MODE=H parallel load on falling CLK2
+  const t = icBench('7495');
+  const q = () => ['QA', 'QB', 'QC', 'QD'].map(t.r);
+  const pulse1 = () => { t.set({ CLK1: 1 }); t.set({ CLK1: 0 }); };
+  const pulse2 = () => { t.set({ CLK2: 1 }); t.set({ CLK2: 0 }); };
+  t.set({ MODE: 0, CLK1: 0, CLK2: 0, SER: 0 });
+  for (let k = 0; k < 4; k++) pulse1();
+  eq(q(), [0, 0, 0, 0], '7495 cleared by shifting zeros');
+  const bits = [1, 0, 1, 1], outQD = [];
+  for (const b of bits) { t.set({ SER: b }); pulse1(); }
+  eq(q(), [1, 1, 0, 1], '7495 SIPO after 4 clocks (QA = last bit)');
+  t.set({ SER: 0 });
+  for (let k = 0; k < 4; k++) { outQD.push(t.r('QD')); pulse1(); }
+  eq(outQD, bits, '7495 SISO: bits come out at QD in input order');
+  t.set({ SER: 1, CLK1: 1 }); eq(q(), [0, 0, 0, 0], '7495 no change on rising CLK1');
+  t.set({ CLK1: 0 }); eq(q(), [1, 0, 0, 0], '7495 shifts on falling CLK1');
+  t.set({ MODE: 1, A: 0, B: 1, C: 1, D: 0 }); pulse1();
+  eq(q(), [1, 0, 0, 0], '7495 CLK1 inhibited in MODE=H');
+  pulse2(); eq(q(), [0, 1, 1, 0], '7495 PIPO parallel load on CLK2');
+  t.set({ MODE: 0, A: 1, B: 1, C: 1, D: 1 }); pulse2();
+  eq(q(), [0, 1, 1, 0], '7495 CLK2 inhibited in MODE=L');
+}
+{
   const t = icBench('7485');
   const v = { 'A=Bin': 1, 'A>Bin': 0, 'A<Bin': 0 };
   for (let i = 0; i < 4; i++) { v['A' + i] = (9 >> i) & 1; v['B' + i] = (9 >> i) & 1; }

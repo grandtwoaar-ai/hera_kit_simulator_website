@@ -295,6 +295,21 @@
       F.sr194(o, r('/CLR'), r('CLK'), r('S0'), r('S1'), r('SR'), r('SL'), ['A', 'B', 'C', 'D'].map(r));
       ['QA', 'QB', 'QC', 'QD'].forEach((p, i) => w(p, o.q[i]));
     }, { state: () => ({ q: [rnd(), rnd(), rnd(), rnd()], lc: H }), table: 'S1S0: 00 hold, 01 shift right (SR→QA), 10 shift left (SL→QD), 11 load' });
+  def('7495', '4-bit shift register, parallel in / parallel out (right shift, parallel load)', '74LS95',
+    ['i:SER', 'i:A', 'i:B', 'i:C', 'i:D', 'i:MODE', 'g', 'i:CLK2', 'i:CLK1', 'o:QD', 'o:QC', 'o:QB', 'o:QA', 'v'],
+    (o, r, w) => {
+      // both clocks act on the falling edge; MODE=L: CLK1 shifts right (SER -> QA -> QB -> QC -> QD),
+      // MODE=H: CLK2 loads A..D in parallel (shift left by wiring QB->A, QC->B, QD->C, serial in -> D)
+      const m = r('MODE'), c1 = r('CLK1'), c2 = r('CLK2');
+      const f1 = o.l1 === H && c1 === L, f2 = o.l2 === H && c2 === L;
+      if (c1 !== X) o.l1 = c1; if (c2 !== X) o.l2 = c2;
+      const v = (x) => (x > 1 ? X : x);
+      if (m === L && f1) o.q = [v(r('SER'))].concat(o.q.slice(0, 3));
+      else if (m === H && f2) o.q = ['A', 'B', 'C', 'D'].map(c => v(r(c)));
+      else if (m === X && (f1 || f2)) o.q = [X, X, X, X];
+      w('QA', o.q[0]); w('QB', o.q[1]); w('QC', o.q[2]); w('QD', o.q[3]);
+    }, { state: () => ({ q: Array.from({ length: 4 }, rnd), l1: L, l2: L }),
+      table: 'MODE=L: ↓CLK1 shifts right (SER→QA→QB→QC→QD); MODE=H: ↓CLK2 loads A..D (left shift by external wiring)' });
   def('74164', '8-bit serial-in parallel-out shift register', '74LS164',
     ['i:A', 'i:B', 'o:QA', 'o:QB', 'o:QC', 'o:QD', 'g', 'i:CLK', 'i:/CLR', 'o:QE', 'o:QF', 'o:QG', 'o:QH', 'v'],
     (o, r, w) => {

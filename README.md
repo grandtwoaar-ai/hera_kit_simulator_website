@@ -45,7 +45,7 @@ Like the real kit, flip-flops/counters/RAM power up in a random state, outputs c
 ## Extra tools
 * **Add IC** – real 74xx chips with datasheet pinouts (7400, 7402, 7404, 7408, 7410, 7411, 7414, 7420, 7421, 7427, 7430,
   7432, 7486, 74HC7266, 7474, 7475, 7476, 74107, 74112, 7442, 7447, 7448, 74138, 74139, 74147, 74148, 74151, 74153,
-  74157, 7483, 74283, 7485, 74181, 7490, 7493, 74160, 74161, 74163, 74192, 74193, 74194, 74164, 74165, 74125, 74126).
+  74157, 7483, 74283, 7485, 74181, 7490, 7493, 74160, 74161, 74163, 74192, 74193, 74194, 7495, 74164, 74165, 74125, 74126).
   ICs need VCC→H and GND→L (switchable in settings).
 * **Logic analyser** for pulse diagrams, **truth-table generator**, **multimeter**, examples from the manual,
   undo/redo, auto-save, save/open files.
